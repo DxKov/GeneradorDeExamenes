@@ -1,0 +1,75 @@
+{% extends 'examenes/base.html' %}
+{% block content %}
+<div class="card border-primary shadow-sm mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+            <span class="badge bg-primary mb-1">{{ materia.clave }}</span>
+            <h3 class="mb-1">{{ materia.nombre }}</h3>
+            <p class="text-muted mb-0 small">{{ materia.descripcion }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'configurar_materia' %}" class="btn btn-outline-primary">Editar Materia / Temas</a>
+            <a href="{% url 'crear_examen' %}" class="btn btn-success">+ Nuevo Examen</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-bg-primary shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title">Unidades / Temas</h6>
+                <p class="display-6 fw-bold mb-0">{{ total_temas }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-info text-white shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title">Reactivos en Banco</h6>
+                <p class="display-6 fw-bold mb-0">{{ total_preguntas }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-secondary shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title">Exámenes Generados</h6>
+                <p class="display-6 fw-bold mb-0">{{ total_examenes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Exámenes Generados Recientemente</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Reactivos</th>
+                    <th>Fecha Aplicación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ex in ultimos_examenes %}
+                <tr>
+                    <td class="fw-semibold">{{ ex.titulo }}</td>
+                    <td>{{ ex.reactivos.count }} preguntas</td>
+                    <td>{{ ex.fecha_aplicacion|default:"Sin fecha" }}</td>
+                    <td>
+                        <a href="{% url 'detalle_examen' ex.id %}" class="btn btn-sm btn-outline-primary">Vista Previa</a>
+                        <a href="{% url 'generar_pdf_examen' ex.id %}" target="_blank" class="btn btn-sm btn-danger">PDF Examen</a>
+                        <a href="{% url 'generar_pdf_clave' ex.id %}" target="_blank" class="btn btn-sm btn-dark">PDF Clave</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-3">Aún no has generado ningún examen. Haz clic en "+ Nuevo Examen".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

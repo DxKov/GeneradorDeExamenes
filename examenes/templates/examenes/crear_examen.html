@@ -1,0 +1,105 @@
+{% extends 'examenes/base.html' %}
+{% block content %}
+<div class="mb-3">
+    <h3 class="mb-0">Generar Examen — {{ materia.clave }} {{ materia.nombre }}</h3>
+    <small class="text-muted">Selecciona manualmente los reactivos de la lista o genera una selección aleatoria.</small>
+</div>
+
+<form method="post" class="card shadow-sm p-4">
+    {% csrf_token %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-8">
+            <label class="form-label fw-bold">Título del Examen</label>
+            <input type="text" name="titulo" class="form-control" placeholder="Ej. Examen Parcial 1" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold">Fecha de Aplicación</label>
+            <input type="date" name="fecha_aplicacion" class="form-control">
+        </div>
+        <div class="col-12">
+            <label class="form-label fw-bold">Instrucciones Generales</label>
+            <textarea name="instrucciones" rows="2" class="form-control">Lee cuidadosamente cada reactivo y subraya o encierra la respuesta correcta.</textarea>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4 bg-light p-3 rounded border">
+        <div class="col-md-4">
+            <label class="form-label fw-bold">Modo de Selección</label>
+            <select name="modo" id="modoSelect" class="form-select" onchange="toggleModo()">
+                <option value="manual">Manual (Elegir de las {{ preguntas.count }} preguntas)</option>
+                <option value="aleatorio">Aleatoria (Elegir cantidad al azar)</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="mezclar_preguntas" id="mezclarP" checked>
+                <label class="form-check-label" for="mezclarP">Aleatorizar orden de preguntas</label>
+            </div>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="mezclar_incisos" id="mezclarI" checked>
+                <label class="form-check-label" for="mezclarI">Aleatorizar incisos (A, B, C, D)</label>
+            </div>
+        </div>
+    </div>
+
+    <div id="panelManual" class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label fw-bold mb-0">Banco completo ({{ preguntas.count }} reactivos disponibles) — Seleccionadas: <span id="contadorSel" class="badge bg-primary">0</span></label>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="marcarTodas(true)">Marcar todas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="marcarTodas(false)">Limpiar</button>
+            </div>
+        </div>
+        <div class="border rounded p-3 bg-white" style="max-height: 420px; overflow-y: auto;">
+            {% for p in preguntas %}
+            <div class="form-check border-bottom py-2">
+                <input class="form-check-input chk-preg" type="checkbox" name="preguntas_ids" value="{{ p.id }}" id="preg_{{ p.id }}" onchange="actualizarContador()">
+                <label class="form-check-label w-100" for="preg_{{ p.id }}">
+                    <span class="badge bg-info text-dark">{{ p.tema.nombre }}</span>
+                    <span class="badge bg-secondary">{{ p.get_tipo_display }}</span>
+                    <span class="ms-1">{{ p.enunciado }}</span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="panelAleatorio" class="mb-4" style="display:none;">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Filtrar por Unidad/Tema (Opcional)</label>
+                <select name="tema_aleatorio" class="form-select">
+                    <option value="">Todos los temas del banco</option>
+                    {% for t in temas %}
+                        <option value="{{ t.id }}">{{ t.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Cantidad de Reactivos</label>
+                <input type="number" name="cantidad_aleatoria" value="10" min="1" max="{{ preguntas.count }}" class="form-control">
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-success btn-lg">Generar Examen PDF y Clave de Respuestas</button>
+</form>
+
+<script>
+function toggleModo() {
+    const modo = document.getElementById('modoSelect').value;
+    document.getElementById('panelManual').style.display = modo === 'manual' ? 'block' : 'none';
+    document.getElementById('panelAleatorio').style.display = modo === 'aleatorio' ? 'block' : 'none';
+}
+function actualizarContador() {
+    const total = document.querySelectorAll('.chk-preg:checked').length;
+    document.getElementById('contadorSel').innerText = total;
+}
+function marcarTodas(estado) {
+    document.querySelectorAll('.chk-preg').forEach(cb => cb.checked = estado);
+    actualizarContador();
+}
+</script>
+{% endblock %}

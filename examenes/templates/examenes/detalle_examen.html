@@ -1,0 +1,30 @@
+{% extends 'examenes/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">{{ examen.titulo }}</h3>
+        <small class="text-muted">{{ examen.materia.clave }} - {{ examen.materia.nombre }}</small>
+    </div>
+    <div>
+        <a href="{% url 'generar_pdf_examen' examen.id %}" target="_blank" class="btn btn-danger">Descargar PDF Examen</a>
+        <a href="{% url 'generar_pdf_clave' examen.id %}" target="_blank" class="btn btn-dark">Descargar Clave de Respuestas</a>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <p class="fst-italic text-muted">{{ examen.instrucciones }}</p>
+    <hr>
+    {% for r in reactivos %}
+    <div class="mb-4">
+        <p class="fw-bold mb-2">{{ r.numero }}. {{ r.enunciado }} <span class="badge bg-light text-dark border">{{ r.puntaje }} pts</span></p>
+        <div class="ms-3">
+            {% for op in r.opciones %}
+            <div class="{% if op.es_correcta %}text-success fw-bold{% endif %}">
+                <strong>{{ op.etiqueta }})</strong> {{ op.texto }} {% if op.es_correcta %}(Correcta){% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

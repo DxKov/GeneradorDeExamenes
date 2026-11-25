@@ -1,0 +1,72 @@
+{% extends 'examenes/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Banco de Preguntas ({{ preguntas.count }})</h3>
+        <small class="text-muted">{{ materia.clave }} - {{ materia.nombre }}</small>
+    </div>
+    <a href="{% url 'crear_pregunta' %}" class="btn btn-primary">+ Nueva Pregunta</a>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-4">
+    <div class="row g-2">
+        <div class="col-md-3">
+            <select name="tema" class="form-select">
+                <option value="">Todos los temas</option>
+                {% for t in temas %}
+                    <option value="{{ t.id }}" {% if filtros.tema == t.id|stringformat:"s" %}selected{% endif %}>{{ t.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="tipo" class="form-select">
+                <option value="">Tipo (Todos)</option>
+                <option value="OM" {% if filtros.tipo == "OM" %}selected{% endif %}>Opción Múltiple</option>
+                <option value="VF" {% if filtros.tipo == "VF" %}selected{% endif %}>Verdadero / Falso</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="dificultad" class="form-select">
+                <option value="">Dificultad (Todas)</option>
+                <option value="FACIL" {% if filtros.dificultad == "FACIL" %}selected{% endif %}>Fácil</option>
+                <option value="MEDIO" {% if filtros.dificultad == "MEDIO" %}selected{% endif %}>Medio</option>
+                <option value="DIFICIL" {% if filtros.dificultad == "DIFICIL" %}selected{% endif %}>Difícil</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Buscar en enunciado...">
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-secondary">Filtrar</button>
+        </div>
+    </div>
+</form>
+
+{% for p in preguntas %}
+<div class="card mb-2 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="badge bg-info text-dark">{{ p.tema.nombre }}</span>
+                <span class="badge bg-secondary">{{ p.get_tipo_display }}</span>
+                <span class="badge bg-warning text-dark">{{ p.get_dificultad_display }}</span>
+            </div>
+            <form method="post" action="{% url 'eliminar_pregunta' p.id %}" onsubmit="return confirm('¿Retirar esta pregunta del banco?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger py-0">Eliminar</button>
+            </form>
+        </div>
+        <p class="fw-semibold mt-2 mb-2">{{ forloop.counter }}. {{ p.enunciado }}</p>
+        <ul class="list-unstyled mb-0 small">
+            {% for op in p.opciones.all %}
+                <li class="{% if op.es_correcta %}text-success fw-bold{% endif %}">
+                    {% if op.es_correcta %}✔{% else %}•{% endif %} {{ op.texto_opcion }}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% empty %}
+<div class="alert alert-warning">No hay preguntas registradas todavía.</div>
+{% endfor %}
+{% endblock %}

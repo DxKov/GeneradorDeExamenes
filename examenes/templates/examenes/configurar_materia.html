@@ -1,0 +1,49 @@
+{% extends 'examenes/base.html' %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4">
+            <h4 class="mb-3">Configuración de la Materia</h4>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="editar_materia">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Clave de la Materia</label>
+                    <input type="text" name="clave" value="{{ materia.clave }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nombre de la Materia</label>
+                    <input type="text" name="nombre" value="{{ materia.nombre }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Descripción</label>
+                    <textarea name="descripcion" rows="3" class="form-control">{{ materia.descripcion }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4">
+            <h4 class="mb-3">Temas / Unidades de la Materia</h4>
+            <form method="post" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="nuevo_tema">
+                <input type="text" name="nombre_tema" class="form-control" placeholder="Ej. Unidad 4 - Árboles y Grafos" required>
+                <button type="submit" class="btn btn-success">Agregar</button>
+            </form>
+            <ul class="list-group">
+                {% for t in temas %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ t.nombre }}</span>
+                        <span class="badge bg-secondary rounded-pill">{{ t.preguntas.count }} reactivos</span>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">No hay temas registrados aún.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

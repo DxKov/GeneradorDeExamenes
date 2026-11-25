@@ -1,0 +1,47 @@
+# ============================================================================
+# ENTORNOS VIRTUALES Y PYTHON
+# ============================================================================
+venv/
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ============================================================================
+# DJANGO Y BASE DE DATOS LOCAL
+# ============================================================================
+*.sqlite3
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+*.log
+local_settings.py
+.env
+
+# ============================================================================
+# ARCHIVOS DE CONTEXTO DE AGENTES E IDEs (Antigravity, Cursor, VS Code, etc.)
+# ============================================================================
+CONTEXTO_PROYECTO.txt
+agents.md
+CLAUDE.md
+.cursorrules
+.cursor/
+.antigravity/
+.agent/
+.agents/
+.gemini/
+.vscode/
+.idea/
+
+# ============================================================================
+# SISTEMA OPERATIVO (Windows / macOS)
+# ============================================================================
+Thumbs.db
+desktop.ini
+.DS_Store

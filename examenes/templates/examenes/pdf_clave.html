@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: letter; margin: 1.5cm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #111; }
+        .header { text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 8px; margin-bottom: 15px; }
+        .header h2 { margin: 0; color: #8b0000; font-size: 13pt; }
+        table.clave { width: 100%; border-collapse: collapse; }
+        table.clave th, table.clave td { border: 1px solid #444; padding: 6px; text-align: left; }
+        table.clave th { background-color: #222; color: #fff; }
+        .center { text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>CLAVE DE RESPUESTAS (USO EXCLUSIVO DOCENTE)</h2>
+        <div>{{ examen.materia.clave }} - {{ examen.materia.nombre }} | {{ examen.titulo }}</div>
+    </div>
+
+    <table class="clave">
+        <thead>
+            <tr>
+                <th width="10%" class="center">#</th>
+                <th width="15%" class="center">Tipo</th>
+                <th width="15%" class="center">Respuesta</th>
+                <th width="48%">Texto de la Opción Correcta</th>
+                <th width="12%" class="center">Puntaje</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reactivos %}
+            <tr>
+                <td class="center">{{ r.numero }}</td>
+                <td class="center">{{ r.tipo }}</td>
+                <td class="center">{{ r.letra_correcta }}</td>
+                <td>
+                    {% for op in r.opciones %}
+                        {% if op.es_correcta %}{{ op.texto }}{% endif %}
+                    {% endfor %}
+                </td>
+                <td class="center">{{ r.puntaje }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
