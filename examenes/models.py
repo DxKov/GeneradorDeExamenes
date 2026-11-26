@@ -13,31 +13,14 @@ class Materia(models.Model):
         return f"{self.clave} - {self.nombre}"
 
 
-class Tema(models.Model):
-    materia = models.ForeignKey(Materia, on_delete=models.CASCADE, related_name='temas')
-    nombre = models.CharField(max_length=150)
-
-    class Meta:
-        ordering = ['nombre']
-
-    def __str__(self):
-        return f"{self.materia.clave} | {self.nombre}"
-
-
 class Pregunta(models.Model):
     TIPO_CHOICES = [
         ('OM', 'Opción Múltiple'),
         ('VF', 'Verdadero / Falso'),
     ]
-    DIFICULTAD_CHOICES = [
-        ('FACIL', 'Fácil'),
-        ('MEDIO', 'Medio'),
-        ('DIFICIL', 'Difícil'),
-    ]
 
-    tema = models.ForeignKey(Tema, on_delete=models.CASCADE, related_name='preguntas')
+    materia = models.ForeignKey(Materia, on_delete=models.CASCADE, related_name='preguntas')
     tipo = models.CharField(max_length=10, choices=TIPO_CHOICES, default='OM')
-    dificultad = models.CharField(max_length=10, choices=DIFICULTAD_CHOICES, default='MEDIO')
     enunciado = models.TextField()
     puntaje = models.DecimalField(max_digits=5, decimal_places=2, default=1.00)
     activa = models.BooleanField(default=True)

@@ -1,24 +1,11 @@
 from django.contrib import admin
-from .models import Materia, Tema, Pregunta, Opcion, Examen, ExamenPregunta
-
-
-class TemaInline(admin.TabularInline):
-    model = Tema
-    extra = 1
+from .models import Materia, Pregunta, Opcion, Examen, ExamenPregunta
 
 
 @admin.register(Materia)
 class MateriaAdmin(admin.ModelAdmin):
     list_display = ('clave', 'nombre')
     search_fields = ('clave', 'nombre')
-    inlines = [TemaInline]
-
-
-@admin.register(Tema)
-class TemaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'materia')
-    list_filter = ('materia',)
-    search_fields = ('nombre',)
 
 
 class OpcionInline(admin.TabularInline):
@@ -28,8 +15,8 @@ class OpcionInline(admin.TabularInline):
 
 @admin.register(Pregunta)
 class PreguntaAdmin(admin.ModelAdmin):
-    list_display = ('enunciado_corto', 'tema', 'tipo', 'dificultad', 'puntaje', 'activa')
-    list_filter = ('tema__materia', 'tema', 'tipo', 'dificultad', 'activa')
+    list_display = ('enunciado_corto', 'materia', 'tipo', 'puntaje', 'activa')
+    list_filter = ('materia', 'tipo', 'activa')
     search_fields = ('enunciado',)
     inlines = [OpcionInline]
 

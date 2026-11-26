@@ -1,105 +1,364 @@
 {% extends 'examenes/base.html' %}
+{% block title %}Generar examen · PRUEBA{% endblock %}
 {% block content %}
-<div class="mb-3">
-    <h3 class="mb-0">Generar Examen — {{ materia.clave }} {{ materia.nombre }}</h3>
-    <small class="text-muted">Selecciona manualmente los reactivos de la lista o genera una selección aleatoria.</small>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Generar examen</h1>
+        <p class="page-subtitle">{{ materia.clave }} · {{ materia.nombre }}</p>
+    </div>
 </div>
 
-<form method="post" class="card shadow-sm p-4">
+<form method="post" id="crearExamenForm">
     {% csrf_token %}
-    <div class="row g-3 mb-3">
-        <div class="col-md-8">
-            <label class="form-label fw-bold">Título del Examen</label>
-            <input type="text" name="titulo" class="form-control" placeholder="Ej. Examen Parcial 1" required>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label fw-bold">Fecha de Aplicación</label>
-            <input type="date" name="fecha_aplicacion" class="form-control">
-        </div>
-        <div class="col-12">
-            <label class="form-label fw-bold">Instrucciones Generales</label>
-            <textarea name="instrucciones" rows="2" class="form-control">Lee cuidadosamente cada reactivo y subraya o encierra la respuesta correcta.</textarea>
-        </div>
-    </div>
+    <input type="hidden" name="modo" id="modoInput" value="{% if modo_inicial == 'manual' %}manual{% else %}aleatorio{% endif %}">
+    <input type="hidden" name="preguntas_orden" id="preguntasOrdenInput" value="">
 
-    <div class="row g-3 mb-4 bg-light p-3 rounded border">
-        <div class="col-md-4">
-            <label class="form-label fw-bold">Modo de Selección</label>
-            <select name="modo" id="modoSelect" class="form-select" onchange="toggleModo()">
-                <option value="manual">Manual (Elegir de las {{ preguntas.count }} preguntas)</option>
-                <option value="aleatorio">Aleatoria (Elegir cantidad al azar)</option>
-            </select>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="mezclar_preguntas" id="mezclarP" checked>
-                <label class="form-check-label" for="mezclarP">Aleatorizar orden de preguntas</label>
-            </div>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="mezclar_incisos" id="mezclarI" checked>
-                <label class="form-check-label" for="mezclarI">Aleatorizar incisos (A, B, C, D)</label>
-            </div>
-        </div>
-    </div>
+    <div class="config-grid">
+        <div class="config-stack">
+            <!-- Datos del examen -->
+            <div class="card">
+                <div class="card-header-row" style="margin-bottom: 16px;">
+                    <h2 class="card-title">Datos del examen</h2>
+                </div>
 
-    <div id="panelManual" class="mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <label class="form-label fw-bold mb-0">Banco completo ({{ preguntas.count }} reactivos disponibles) — Seleccionadas: <span id="contadorSel" class="badge bg-primary">0</span></label>
-            <div>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="marcarTodas(true)">Marcar todas</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="marcarTodas(false)">Limpiar</button>
-            </div>
-        </div>
-        <div class="border rounded p-3 bg-white" style="max-height: 420px; overflow-y: auto;">
-            {% for p in preguntas %}
-            <div class="form-check border-bottom py-2">
-                <input class="form-check-input chk-preg" type="checkbox" name="preguntas_ids" value="{{ p.id }}" id="preg_{{ p.id }}" onchange="actualizarContador()">
-                <label class="form-check-label w-100" for="preg_{{ p.id }}">
-                    <span class="badge bg-info text-dark">{{ p.tema.nombre }}</span>
-                    <span class="badge bg-secondary">{{ p.get_tipo_display }}</span>
-                    <span class="ms-1">{{ p.enunciado }}</span>
-                </label>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+                <div class="form-grid-2" style="margin-bottom: 16px;">
+                    <div class="field">
+                        <label class="field-label" for="tituloInput">Título</label>
+                        <input type="text" name="titulo" id="tituloInput" class="input" placeholder="Ej. Examen Parcial 1" required oninput="actualizarResumen()">
+                    </div>
 
-    <div id="panelAleatorio" class="mb-4" style="display:none;">
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Filtrar por Unidad/Tema (Opcional)</label>
-                <select name="tema_aleatorio" class="form-select">
-                    <option value="">Todos los temas del banco</option>
-                    {% for t in temas %}
-                        <option value="{{ t.id }}">{{ t.nombre }}</option>
-                    {% endfor %}
-                </select>
+                    <div class="field">
+                        <label class="field-label" for="fechaInput">Fecha de aplicación</label>
+                        <input type="date" name="fecha_aplicacion" id="fechaInput" class="input" onchange="actualizarResumen()">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="instruccionesInput">Instrucciones</label>
+                    <textarea name="instrucciones" id="instruccionesInput" rows="2" class="textarea" style="min-height: 68px;">Lee cuidadosamente cada reactivo y subraya o encierra la respuesta correcta.</textarea>
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Cantidad de Reactivos</label>
-                <input type="number" name="cantidad_aleatoria" value="10" min="1" max="{{ preguntas.count }}" class="form-control">
+
+            <!-- Selección de reactivos -->
+            <div class="card">
+                <div class="card-header-row" style="margin-bottom: 18px; flex-wrap: wrap;">
+                    <h2 class="card-title">Reactivos</h2>
+                    <div class="mode-tabs" role="tablist" aria-label="Modo de selección">
+                        <button type="button" class="mode-tab is-active" id="tabAleatorio" role="tab" aria-selected="true" onclick="cambiarModo('aleatorio')">
+                            Aleatorio
+                        </button>
+                        <button type="button" class="mode-tab" id="tabManual" role="tab" aria-selected="false" onclick="cambiarModo('manual')">
+                            Manual
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modo Aleatorio -->
+                <div id="panelAleatorio">
+                    <div class="field" style="max-width: 240px;">
+                        <label class="field-label" for="cantidadInput">Cantidad de reactivos</label>
+                        <input type="number" name="cantidad_aleatoria" id="cantidadInput" value="{% if total_disponibles < 10 %}{{ total_disponibles|default:1 }}{% else %}10{% endif %}" min="1" max="{{ total_disponibles|default:1 }}" class="input" oninput="actualizarResumen()">
+                    </div>
+                    <div class="cell-sub" style="margin-top: 8px;">
+                        {{ total_disponibles }} disponibles en el banco. También podrás reordenarlas arrastrándolas en la vista previa.
+                    </div>
+                </div>
+
+                <!-- Modo Manual -->
+                <div id="panelManual" class="hidden">
+                    <div class="picker-toolbar">
+                        <div class="search-wrap" style="max-width: 300px; min-width: 180px;">
+                            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input type="text" id="pickerSearch" class="input search-input" placeholder="Buscar pregunta..." oninput="filtrarPicker()">
+                        </div>
+
+                        <div class="filter-controls">
+                            <select id="pickerTipo" class="select" style="min-width: 145px;" onchange="filtrarPicker()">
+                                <option value="">Todos los tipos</option>
+                                <option value="OM">Opción múltiple</option>
+                                <option value="VF">V o F</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="marcarVisibles(true)">Todas</button>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="marcarVisibles(false)">Limpiar</button>
+                        </div>
+                    </div>
+
+                    <div class="picker-list" id="pickerList">
+                        {% for p in preguntas %}
+                        <label class="picker-item" data-tipo="{{ p.tipo }}" data-text="{{ p.enunciado|lower }}">
+                            <input type="checkbox" class="picker-checkbox chk-preg" name="preguntas_ids" value="{{ p.id }}" data-enunciado="{{ p.enunciado }}" data-puntaje="{{ p.puntaje }}" onchange="onCheckChange(this)">
+                            <div class="picker-body">
+                                <div class="picker-meta">
+                                    <span class="pill pill-neutral">{% if p.tipo == 'OM' %}Opción múltiple{% else %}V o F{% endif %}</span>
+                                    <span class="cell-sub" style="margin-top: 0;">{{ p.puntaje }} pts</span>
+                                </div>
+                                <div class="picker-text">{{ p.enunciado }}</div>
+                            </div>
+                        </label>
+                        {% empty %}
+                        <div class="empty-state">
+                            <div class="empty-state-title">No hay reactivos activos</div>
+                            <a href="{% url 'crear_pregunta' %}" class="btn btn-primary btn-sm">+ Agregar pregunta</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Orden manual arrastrable -->
+                    <div class="drag-order-section hidden" id="ordenManualSection">
+                        <div class="drag-order-head">
+                            <span class="drag-order-title">Orden de preguntas seleccionadas</span>
+                            <span class="drag-order-hint">Arrastra con el mouse para cambiar el orden</span>
+                        </div>
+                        <div class="drag-list" id="dragOrderList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orden -->
+            <div class="card">
+                <div class="card-header-row" style="margin-bottom: 14px;">
+                    <h2 class="card-title">Orden</h2>
+                </div>
+
+                <div class="toggle-list">
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-title">Mezclar orden de preguntas</div>
+                            <div class="toggle-sub" id="mezclarPHint">Si reordenas manualmente arrastrando, esta opción se desactiva para respetar tu orden.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="mezclar_preguntas" id="mezclarP" checked onchange="actualizarResumen()">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-title">Mezclar incisos (A, B, C, D)</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="mezclar_incisos" id="mezclarI" checked onchange="actualizarResumen()">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <button type="submit" class="btn btn-success btn-lg">Generar Examen PDF y Clave de Respuestas</button>
+        <!-- Resumen -->
+        <aside class="card summary-card">
+            <h2 class="card-title">Resumen</h2>
+            <div class="summary-exam-title" id="summaryTitulo" style="margin-top: 14px;">Sin título</div>
+
+            <div class="summary-rows">
+                <div class="summary-row">
+                    <span class="summary-row-label">Modo</span>
+                    <span class="summary-row-val" id="summaryModo">Aleatorio</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-row-label">Reactivos</span>
+                    <span class="summary-row-val" id="summaryReactivos">0</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-row-label">Orden</span>
+                    <span class="summary-row-val" id="summaryOrden">Aleatorio</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-row-label">Fecha</span>
+                    <span class="summary-row-val" id="summaryFecha">Sin definir</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitExamenBtn">
+                Generar examen →
+            </button>
+        </aside>
+    </div>
 </form>
 
 <script>
-function toggleModo() {
-    const modo = document.getElementById('modoSelect').value;
-    document.getElementById('panelManual').style.display = modo === 'manual' ? 'block' : 'none';
-    document.getElementById('panelAleatorio').style.display = modo === 'aleatorio' ? 'block' : 'none';
+const totalDisponibles = {{ total_disponibles }};
+let ordenSeleccionadas = [];
+let draggedId = null;
+
+function cambiarModo(modo) {
+    document.getElementById('modoInput').value = modo;
+    const esManual = (modo === 'manual');
+
+    document.getElementById('panelManual').classList.toggle('hidden', !esManual);
+    document.getElementById('panelAleatorio').classList.toggle('hidden', esManual);
+
+    const tabA = document.getElementById('tabAleatorio');
+    const tabM = document.getElementById('tabManual');
+    tabA.classList.toggle('is-active', !esManual);
+    tabA.setAttribute('aria-selected', String(!esManual));
+    tabM.classList.toggle('is-active', esManual);
+    tabM.setAttribute('aria-selected', String(esManual));
+
+    document.getElementById('summaryModo').textContent = esManual ? 'Manual' : 'Aleatorio';
+    actualizarResumen();
 }
-function actualizarContador() {
-    const total = document.querySelectorAll('.chk-preg:checked').length;
-    document.getElementById('contadorSel').innerText = total;
+
+function onCheckChange(checkbox) {
+    const id = checkbox.value;
+    checkbox.closest('.picker-item').classList.toggle('is-selected', checkbox.checked);
+
+    if (checkbox.checked) {
+        if (!ordenSeleccionadas.includes(id)) ordenSeleccionadas.push(id);
+    } else {
+        ordenSeleccionadas = ordenSeleccionadas.filter(item => item !== id);
+    }
+
+    renderListaOrden();
+    actualizarResumen();
 }
-function marcarTodas(estado) {
-    document.querySelectorAll('.chk-preg').forEach(cb => cb.checked = estado);
-    actualizarContador();
+
+function quitarSeleccionada(id) {
+    const cb = document.querySelector('.chk-preg[value="' + id + '"]');
+    if (cb) {
+        cb.checked = false;
+        cb.closest('.picker-item').classList.remove('is-selected');
+    }
+    ordenSeleccionadas = ordenSeleccionadas.filter(item => item !== id);
+    renderListaOrden();
+    actualizarResumen();
 }
+
+function renderListaOrden() {
+    const section = document.getElementById('ordenManualSection');
+    const list = document.getElementById('dragOrderList');
+    document.getElementById('preguntasOrdenInput').value = ordenSeleccionadas.join(',');
+
+    if (ordenSeleccionadas.length === 0) {
+        section.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+    }
+
+    section.classList.remove('hidden');
+    list.innerHTML = '';
+
+    ordenSeleccionadas.forEach((id, idx) => {
+        const cb = document.querySelector('.chk-preg[value="' + id + '"]');
+        const texto = cb ? cb.getAttribute('data-enunciado') : ('Pregunta #' + id);
+
+        const item = document.createElement('div');
+        item.className = 'drag-item';
+        item.draggable = true;
+        item.dataset.id = id;
+
+        item.innerHTML =
+            '<span class="drag-handle" aria-hidden="true">⠿</span>' +
+            '<span class="drag-num">' + (idx + 1) + '.</span>' +
+            '<span class="drag-text"></span>' +
+            '<button type="button" class="drag-remove" title="Quitar" aria-label="Quitar">&times;</button>';
+
+        item.querySelector('.drag-text').textContent = texto;
+        item.querySelector('.drag-remove').addEventListener('click', () => quitarSeleccionada(id));
+
+        item.addEventListener('dragstart', (e) => {
+            draggedId = id;
+            item.classList.add('is-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', id);
+        });
+
+        item.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedId && draggedId !== id) {
+                item.classList.add('drag-over');
+            }
+        });
+
+        item.addEventListener('dragleave', () => {
+            item.classList.remove('drag-over');
+        });
+
+        item.addEventListener('drop', (e) => {
+            e.preventDefault();
+            item.classList.remove('drag-over');
+            if (!draggedId || draggedId === id) return;
+
+            const fromIdx = ordenSeleccionadas.indexOf(draggedId);
+            const toIdx = ordenSeleccionadas.indexOf(id);
+            if (fromIdx === -1 || toIdx === -1) return;
+
+            const [moved] = ordenSeleccionadas.splice(fromIdx, 1);
+            ordenSeleccionadas.splice(toIdx, 0, moved);
+
+            // Desactivar mezcla automática para respetar el orden manual arrastrado
+            const mezclarP = document.getElementById('mezclarP');
+            if (mezclarP.checked) mezclarP.checked = false;
+
+            renderListaOrden();
+            actualizarResumen();
+        });
+
+        item.addEventListener('dragend', () => {
+            draggedId = null;
+            document.querySelectorAll('#dragOrderList .drag-item').forEach(el => {
+                el.classList.remove('is-dragging', 'drag-over');
+            });
+        });
+
+        list.appendChild(item);
+    });
+}
+
+function filtrarPicker() {
+    const q = (document.getElementById('pickerSearch').value || '').toLowerCase().trim();
+    const tipo = document.getElementById('pickerTipo').value;
+    document.querySelectorAll('#pickerList .picker-item').forEach(item => {
+        const matchTipo = !tipo || item.getAttribute('data-tipo') === tipo;
+        const matchText = !q || item.getAttribute('data-text').includes(q);
+        item.classList.toggle('hidden', !(matchTipo && matchText));
+    });
+}
+
+function marcarVisibles(estado) {
+    document.querySelectorAll('#pickerList .picker-item:not(.hidden) .chk-preg').forEach(cb => {
+        cb.checked = estado;
+        cb.closest('.picker-item').classList.toggle('is-selected', estado);
+        if (estado) {
+            if (!ordenSeleccionadas.includes(cb.value)) ordenSeleccionadas.push(cb.value);
+        } else {
+            ordenSeleccionadas = ordenSeleccionadas.filter(item => item !== cb.value);
+        }
+    });
+    renderListaOrden();
+    actualizarResumen();
+}
+
+function actualizarResumen() {
+    const modo = document.getElementById('modoInput').value;
+    const titulo = document.getElementById('tituloInput').value.trim();
+    const fecha = document.getElementById('fechaInput').value;
+    const mp = document.getElementById('mezclarP').checked;
+    const submitBtn = document.getElementById('submitExamenBtn');
+
+    document.getElementById('summaryTitulo').textContent = titulo || 'Sin título';
+    document.getElementById('summaryFecha').textContent = fecha || 'Sin definir';
+    document.getElementById('summaryOrden').textContent = mp ? 'Aleatorio' : 'Manual';
+
+    if (modo === 'manual') {
+        const count = ordenSeleccionadas.length;
+        document.getElementById('summaryReactivos').textContent = count;
+        submitBtn.disabled = (count === 0);
+    } else {
+        const cantInput = document.getElementById('cantidadInput');
+        cantInput.max = Math.max(1, totalDisponibles);
+        let cantidad = parseInt(cantInput.value || '0', 10);
+        if (cantidad > totalDisponibles) cantidad = totalDisponibles;
+        document.getElementById('summaryReactivos').textContent = Math.max(0, cantidad);
+        submitBtn.disabled = !(totalDisponibles > 0 && cantidad > 0);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    cambiarModo(document.getElementById('modoInput').value);
+});
 </script>
 {% endblock %}

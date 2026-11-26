@@ -1,49 +1,41 @@
 {% extends 'examenes/base.html' %}
+{% block title %}Configuración de materia · PRUEBA{% endblock %}
 {% block content %}
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm p-4">
-            <h4 class="mb-3">Configuración de la Materia</h4>
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="accion" value="editar_materia">
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Clave de la Materia</label>
-                    <input type="text" name="clave" value="{{ materia.clave }}" class="form-control" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Nombre de la Materia</label>
-                    <input type="text" name="nombre" value="{{ materia.nombre }}" class="form-control" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Descripción</label>
-                    <textarea name="descripcion" rows="3" class="form-control">{{ materia.descripcion }}</textarea>
-                </div>
-                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-            </form>
-        </div>
+<div class="page-header">
+    <div>
+        <div class="overline">Configuración</div>
+        <h1 class="page-title">Materia principal</h1>
+        <p class="page-subtitle">Administra la clave, nombre y descripción de tu asignatura.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-header-row" style="margin-bottom: 18px;">
+        <h2 class="card-title">Datos de la materia</h2>
+        <span class="pill-code">{{ materia.clave }}</span>
     </div>
 
-    <div class="col-md-6">
-        <div class="card shadow-sm p-4">
-            <h4 class="mb-3">Temas / Unidades de la Materia</h4>
-            <form method="post" class="d-flex gap-2 mb-3">
-                {% csrf_token %}
-                <input type="hidden" name="accion" value="nuevo_tema">
-                <input type="text" name="nombre_tema" class="form-control" placeholder="Ej. Unidad 4 - Árboles y Grafos" required>
-                <button type="submit" class="btn btn-success">Agregar</button>
-            </form>
-            <ul class="list-group">
-                {% for t in temas %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>{{ t.nombre }}</span>
-                        <span class="badge bg-secondary rounded-pill">{{ t.preguntas.count }} reactivos</span>
-                    </li>
-                {% empty %}
-                    <li class="list-group-item text-muted">No hay temas registrados aún.</li>
-                {% endfor %}
-            </ul>
+    <form method="post" style="display: flex; flex-direction: column; gap: 16px;">
+        {% csrf_token %}
+
+        <div class="field">
+            <label class="field-label" for="id_clave">Clave de la materia</label>
+            <input type="text" id="id_clave" name="clave" value="{{ materia.clave }}" class="input" required>
         </div>
-    </div>
+
+        <div class="field">
+            <label class="field-label" for="id_nombre">Nombre de la materia</label>
+            <input type="text" id="id_nombre" name="nombre" value="{{ materia.nombre }}" class="input" required>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="id_descripcion">Descripción</label>
+            <textarea id="id_descripcion" name="descripcion" rows="3" class="textarea">{{ materia.descripcion|default:'' }}</textarea>
+        </div>
+
+        <div style="padding-top: 4px;">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+    </form>
 </div>
 {% endblock %}

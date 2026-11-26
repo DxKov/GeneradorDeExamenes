@@ -1,78 +1,174 @@
 {% extends 'examenes/base.html' %}
+{% block title %}{% if modo_edicion %}Editar pregunta{% else %}Nueva pregunta{% endif %} · PRUEBA{% endblock %}
 {% block content %}
-<h3 class="mb-3">Registrar Nuevo Reactivo</h3>
+<a href="{% url 'banco_preguntas' %}" class="back-link">← Banco de preguntas</a>
 
-<form method="post" class="card shadow-sm p-4">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% if modo_edicion %}Editar pregunta{% else %}Nueva pregunta{% endif %}</h1>
+        <p class="page-subtitle">Afina el contenido y marca la respuesta correcta.</p>
+    </div>
+    <div class="page-actions">
+        {% if modo_edicion %}
+        <span class="pill-code">{{ materia.clave }}-{{ pregunta.id|stringformat:"03d" }}</span>
+        {% else %}
+        <span class="pill-code">Nuevo reactivo</span>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post" id="editorPreguntaForm">
     {% csrf_token %}
-    <div class="row g-3 mb-3">
-        <div class="col-md-5">
-            <label class="form-label fw-bold">Tema / Unidad</label>
-            <select name="tema" class="form-select" required>
-                {% for t in temas %}
-                    <option value="{{ t.id }}">{{ t.nombre }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-bold">Tipo de Pregunta</label>
-            <select name="tipo" id="tipoSelect" class="form-select" onchange="toggleTipo()">
-                <option value="OM">Opción Múltiple (4 incisos)</option>
-                <option value="VF">Verdadero / Falso</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label class="form-label fw-bold">Dificultad</label>
-            <select name="dificultad" class="form-select">
-                <option value="FACIL">Fácil</option>
-                <option value="MEDIO" selected>Medio</option>
-                <option value="DIFICIL">Difícil</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label class="form-label fw-bold">Puntaje</label>
-            <input type="number" step="0.5" name="puntaje" value="1.0" class="form-control" required>
-        </div>
-        <div class="col-12">
-            <label class="form-label fw-bold">Enunciado de la Pregunta</label>
-            <textarea name="enunciado" rows="3" class="form-control" required></textarea>
-        </div>
-    </div>
-
-    <div id="bloqueOM" class="border rounded p-3 bg-light mb-3">
-        <label class="form-label fw-bold">Incisos (marca el botón de la respuesta correcta):</label>
-        {% for i in "1234" %}
-        <div class="input-group mb-2">
-            <div class="input-group-text">
-                <input class="form-check-input mt-0" type="radio" name="opcion_correcta_om" value="{{ i }}" {% if i == "1" %}checked{% endif %}>
+    <div class="editor-grid">
+        <div class="card">
+            <div class="card-header-row" style="margin-bottom: 20px;">
+                <h2 class="card-title">Contenido del reactivo</h2>
             </div>
-            <input type="text" name="opcion_{{ i }}" class="form-control" placeholder="Texto de la opción {{ i }}">
+
+            <div class="form-grid-2" style="margin-bottom: 18px;">
+                <div class="field">
+                    <label class="field-label" for="tipoSelect">Tipo de respuesta</label>
+                    <select name="tipo" id="tipoSelect" class="select" onchange="toggleTipo()">
+                        <option value="OM" {% if not pregunta or pregunta.tipo == 'OM' %}selected{% endif %}>Opción múltiple</option>
+                        <option value="VF" {% if pregunta and pregunta.tipo == 'VF' %}selected{% endif %}>Verdadero o Falso</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="id_puntaje">Puntaje</label>
+                    <input type="number" step="0.5" min="0.5" name="puntaje" id="id_puntaje" value="{{ pregunta.puntaje|default:'1.0' }}" class="input" required>
+                </div>
+            </div>
+
+            <div class="field" style="margin-bottom: 24px;">
+                <label class="field-label" for="enunciadoInput">Enunciado de la pregunta</label>
+                <div class="textarea-wrap">
+                    <textarea name="enunciado" id="enunciadoInput" rows="3" maxlength="500" class="textarea" placeholder="Escribe aquí el enunciado claro y conciso de la pregunta..." required oninput="actualizarPreview()">{{ pregunta.enunciado|default:'' }}</textarea>
+                    <span class="char-counter" id="charCounter">0 / 500</span>
+                </div>
+            </div>
+
+            <div>
+                <div style="font-size: 14px; font-weight: 600; color: var(--text-primary);">Opciones de respuesta</div>
+                <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Selecciona el círculo de la opción correcta.</div>
+
+                <div id="bloqueOM" class="option-list">
+                    {% for op in opciones_om %}
+                    <label class="option-row {% if op.es_correcta %}is-correct{% endif %}" data-om-row="{{ op.idx }}">
+                        <input type="radio" class="option-radio" name="opcion_correcta_om" value="{{ op.idx }}" {% if op.es_correcta %}checked{% endif %} onchange="actualizarEstadoOpciones()">
+                        <span class="option-letter">{{ op.letra }}.</span>
+                        <input type="text" name="opcion_{{ op.idx }}" id="opcion_input_{{ op.idx }}" value="{{ op.texto }}" class="option-input" placeholder="Texto de la opción {{ op.letra }}" oninput="actualizarPreview()">
+                        <span class="option-correct-badge">Correcta</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div id="bloqueVF" class="option-list hidden">
+                    <label class="option-row {% if vf_correcta == 'V' %}is-correct{% endif %}" data-vf-row="V">
+                        <input type="radio" class="option-radio" name="opcion_correcta_vf" value="V" {% if vf_correcta == 'V' %}checked{% endif %} onchange="actualizarEstadoOpciones()">
+                        <span class="option-letter">V.</span>
+                        <span class="option-static-text">Verdadero</span>
+                        <span class="option-correct-badge">Correcta</span>
+                    </label>
+
+                    <label class="option-row {% if vf_correcta == 'F' %}is-correct{% endif %}" data-vf-row="F">
+                        <input type="radio" class="option-radio" name="opcion_correcta_vf" value="F" {% if vf_correcta == 'F' %}checked{% endif %} onchange="actualizarEstadoOpciones()">
+                        <span class="option-letter">F.</span>
+                        <span class="option-static-text">Falso</span>
+                        <span class="option-correct-badge">Correcta</span>
+                    </label>
+                </div>
+            </div>
         </div>
-        {% endfor %}
+
+        <aside class="card live-preview-card" aria-label="Vista previa en vivo">
+            <div class="live-preview-num">01</div>
+            <p class="live-preview-q" id="previewEnunciado">Escribe el enunciado para ver la vista previa...</p>
+            <div class="live-preview-opts" id="previewOpciones"></div>
+        </aside>
     </div>
 
-    <div id="bloqueVF" class="border rounded p-3 bg-light mb-3" style="display:none;">
-        <label class="form-label fw-bold">Respuesta Correcta:</label>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="opcion_correcta_vf" value="V" id="respV" checked>
-            <label class="form-check-label" for="respV">Verdadero</label>
+    <div class="editor-footer">
+        <span class="cell-muted">Los cambios se aplicarán al banco de preguntas.</span>
+        <div class="page-actions">
+            <a href="{% url 'banco_preguntas' %}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">{% if modo_edicion %}Guardar cambios{% else %}Guardar pregunta{% endif %}</button>
         </div>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="opcion_correcta_vf" value="F" id="respF">
-            <label class="form-check-label" for="respF">Falso</label>
-        </div>
-    </div>
-
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-success">Guardar Pregunta</button>
-        <a href="{% url 'banco_preguntas' %}" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 
 <script>
+const letrasOM = ['A', 'B', 'C', 'D'];
+
 function toggleTipo() {
     const tipo = document.getElementById('tipoSelect').value;
-    document.getElementById('bloqueOM').style.display = tipo === 'OM' ? 'block' : 'none';
-    document.getElementById('bloqueVF').style.display = tipo === 'VF' ? 'block' : 'none';
+    const bloqueOM = document.getElementById('bloqueOM');
+    const bloqueVF = document.getElementById('bloqueVF');
+
+    if (tipo === 'OM') {
+        bloqueOM.classList.remove('hidden');
+        bloqueVF.classList.add('hidden');
+    } else {
+        bloqueOM.classList.add('hidden');
+        bloqueVF.classList.remove('hidden');
+    }
+
+    for (let i = 1; i <= 4; i++) {
+        const inp = document.getElementById('opcion_input_' + i);
+        if (inp) inp.required = (tipo === 'OM' && i <= 2);
+    }
+
+    actualizarEstadoOpciones();
 }
+
+function actualizarEstadoOpciones() {
+    const omChecked = document.querySelector('input[name="opcion_correcta_om"]:checked')?.value || '1';
+    document.querySelectorAll('[data-om-row]').forEach(row => {
+        row.classList.toggle('is-correct', row.getAttribute('data-om-row') === omChecked);
+    });
+
+    const vfChecked = document.querySelector('input[name="opcion_correcta_vf"]:checked')?.value || 'V';
+    document.querySelectorAll('[data-vf-row]').forEach(row => {
+        row.classList.toggle('is-correct', row.getAttribute('data-vf-row') === vfChecked);
+    });
+
+    actualizarPreview();
+}
+
+function actualizarPreview() {
+    const enunciado = document.getElementById('enunciadoInput').value;
+    document.getElementById('charCounter').textContent = enunciado.length + ' / 500';
+    document.getElementById('previewEnunciado').textContent = enunciado.trim() || 'Escribe el enunciado para ver la vista previa...';
+
+    const tipo = document.getElementById('tipoSelect').value;
+    const contenedor = document.getElementById('previewOpciones');
+    contenedor.innerHTML = '';
+
+    if (tipo === 'OM') {
+        const omChecked = document.querySelector('input[name="opcion_correcta_om"]:checked')?.value || '1';
+        for (let i = 1; i <= 4; i++) {
+            const val = document.getElementById('opcion_input_' + i).value.trim();
+            const div = document.createElement('div');
+            div.className = 'live-preview-opt' + (String(i) === omChecked ? ' is-correct' : '');
+            div.textContent = letrasOM[i - 1] + '.  ' + (val || 'Opción ' + letrasOM[i - 1]);
+            contenedor.appendChild(div);
+        }
+    } else {
+        const vfChecked = document.querySelector('input[name="opcion_correcta_vf"]:checked')?.value || 'V';
+        [
+            { key: 'V', label: 'V.  Verdadero' },
+            { key: 'F', label: 'F.  Falso' }
+        ].forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'live-preview-opt' + (item.key === vfChecked ? ' is-correct' : '');
+            div.textContent = item.label;
+            contenedor.appendChild(div);
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    toggleTipo();
+});
 </script>
 {% endblock %}

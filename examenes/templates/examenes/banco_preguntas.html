@@ -1,72 +1,130 @@
 {% extends 'examenes/base.html' %}
+{% block title %}Banco de preguntas · PRUEBA{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-header">
     <div>
-        <h3 class="mb-0">Banco de Preguntas ({{ preguntas.count }})</h3>
-        <small class="text-muted">{{ materia.clave }} - {{ materia.nombre }}</small>
+        <div class="overline">Tu contenido</div>
+        <h1 class="page-title">Banco de preguntas</h1>
+        <p class="page-subtitle">Consulta, edita o elimina los reactivos de {{ materia.nombre }}.</p>
+        <div style="margin-top: 12px;">
+            <span class="pill pill-lavender">{{ total_filtradas }} reactivo{{ total_filtradas|pluralize:"s" }}</span>
+        </div>
     </div>
-    <a href="{% url 'crear_pregunta' %}" class="btn btn-primary">+ Nueva Pregunta</a>
+    <div class="page-actions">
+        <a href="{% url 'crear_pregunta' %}" class="btn btn-primary">+ Agregar pregunta</a>
+    </div>
 </div>
 
-<form method="get" class="card card-body shadow-sm mb-4">
-    <div class="row g-2">
-        <div class="col-md-3">
-            <select name="tema" class="form-select">
-                <option value="">Todos los temas</option>
-                {% for t in temas %}
-                    <option value="{{ t.id }}" {% if filtros.tema == t.id|stringformat:"s" %}selected{% endif %}>{{ t.nombre }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-2">
-            <select name="tipo" class="form-select">
-                <option value="">Tipo (Todos)</option>
-                <option value="OM" {% if filtros.tipo == "OM" %}selected{% endif %}>Opción Múltiple</option>
-                <option value="VF" {% if filtros.tipo == "VF" %}selected{% endif %}>Verdadero / Falso</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <select name="dificultad" class="form-select">
-                <option value="">Dificultad (Todas)</option>
-                <option value="FACIL" {% if filtros.dificultad == "FACIL" %}selected{% endif %}>Fácil</option>
-                <option value="MEDIO" {% if filtros.dificultad == "MEDIO" %}selected{% endif %}>Medio</option>
-                <option value="DIFICIL" {% if filtros.dificultad == "DIFICIL" %}selected{% endif %}>Difícil</option>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Buscar en enunciado...">
-        </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-secondary">Filtrar</button>
-        </div>
+<form method="get" class="filter-bar" id="filtrosBancoForm">
+    <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" name="q" value="{{ filtros.q }}" class="input search-input" placeholder="Buscar por enunciado o ID...">
+    </div>
+
+    <div class="filter-controls">
+        <select name="tipo" class="select" onchange="this.form.submit()" aria-label="Filtrar por tipo">
+            <option value="">Tipo (Todos)</option>
+            <option value="OM" {% if filtros.tipo == "OM" %}selected{% endif %}>Opción múltiple</option>
+            <option value="VF" {% if filtros.tipo == "VF" %}selected{% endif %}>V o F</option>
+        </select>
+
+        <button type="submit" class="btn btn-secondary">Filtrar</button>
+
+        {% if filtros.q or filtros.tipo %}
+        <a href="{% url 'banco_preguntas' %}" class="btn btn-ghost">Limpiar</a>
+        {% endif %}
     </div>
 </form>
 
-{% for p in preguntas %}
-<div class="card mb-2 shadow-sm">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start">
-            <div>
-                <span class="badge bg-info text-dark">{{ p.tema.nombre }}</span>
-                <span class="badge bg-secondary">{{ p.get_tipo_display }}</span>
-                <span class="badge bg-warning text-dark">{{ p.get_dificultad_display }}</span>
-            </div>
-            <form method="post" action="{% url 'eliminar_pregunta' p.id %}" onsubmit="return confirm('¿Retirar esta pregunta del banco?');">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger py-0">Eliminar</button>
-            </form>
-        </div>
-        <p class="fw-semibold mt-2 mb-2">{{ forloop.counter }}. {{ p.enunciado }}</p>
-        <ul class="list-unstyled mb-0 small">
-            {% for op in p.opciones.all %}
-                <li class="{% if op.es_correcta %}text-success fw-bold{% endif %}">
-                    {% if op.es_correcta %}✔{% else %}•{% endif %} {{ op.texto_opcion }}
-                </li>
-            {% endfor %}
-        </ul>
+<div class="table-card">
+    {% if preguntas %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 120px;">ID</th>
+                    <th>Enunciado</th>
+                    <th style="width: 150px;">Tipo</th>
+                    <th style="width: 110px; text-align: right;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in preguntas %}
+                <tr>
+                    <td class="cell-id">{{ materia.clave }}-{{ p.id|stringformat:"03d" }}</td>
+                    <td>
+                        <div class="cell-title">{{ p.enunciado }}</div>
+                        <div class="cell-sub">
+                            {% for op in p.opciones.all %}
+                                {% if op.es_correcta %}Respuesta: {{ op.texto_opcion }}{% endif %}
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="cell-muted">
+                        {% if p.tipo == 'OM' %}Opción múltiple{% else %}V o F{% endif %}
+                    </td>
+                    <td>
+                        <div class="cell-actions">
+                            <a href="{% url 'editar_pregunta' p.id %}" class="icon-btn icon-btn-edit" title="Editar pregunta" aria-label="Editar pregunta">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
+                            </a>
+                            <form method="post" action="{% url 'eliminar_pregunta' p.id %}" onsubmit="return confirm('¿Retirar esta pregunta del banco activo?');">
+                                {% csrf_token %}
+                                <button type="submit" class="icon-btn icon-btn-delete" title="Eliminar pregunta" aria-label="Eliminar pregunta">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-title">No se encontraron reactivos</div>
+        <p style="margin: 0 0 16px;">
+            {% if filtros.q or filtros.tipo %}
+                Prueba ajustando los filtros de búsqueda.
+            {% else %}
+                Agrega tu primera pregunta para comenzar a construir tu banco.
+            {% endif %}
+        </p>
+        <a href="{% url 'crear_pregunta' %}" class="btn btn-primary btn-sm">+ Agregar pregunta</a>
+    </div>
+    {% endif %}
+</div>
+
+{% if page_obj.paginator.count %}
+<div class="pagination-bar">
+    <div class="pagination-meta">
+        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} preguntas
+    </div>
+    <div class="pagination-controls">
+        {% if page_obj.has_previous %}
+        <a class="page-btn" href="?page={{ page_obj.previous_page_number }}&q={{ filtros.q|urlencode }}&tipo={{ filtros.tipo|urlencode }}">← Anterior</a>
+        {% else %}
+        <span class="page-btn is-disabled">← Anterior</span>
+        {% endif %}
+
+        <span class="page-current">{{ page_obj.number }}</span>
+
+        {% if page_obj.has_next %}
+        <a class="page-btn" href="?page={{ page_obj.next_page_number }}&q={{ filtros.q|urlencode }}&tipo={{ filtros.tipo|urlencode }}">Siguiente →</a>
+        {% else %}
+        <span class="page-btn is-disabled">Siguiente →</span>
+        {% endif %}
     </div>
 </div>
-{% empty %}
-<div class="alert alert-warning">No hay preguntas registradas todavía.</div>
-{% endfor %}
+{% endif %}
 {% endblock %}

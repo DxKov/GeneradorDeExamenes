@@ -1,30 +1,220 @@
 {% extends 'examenes/base.html' %}
+{% block title %}{{ examen.titulo }} · PRUEBA{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<a href="{% url 'mis_examenes' %}" class="back-link">← Mis exámenes</a>
+
+<div class="page-header">
     <div>
-        <h3 class="mb-0">{{ examen.titulo }}</h3>
-        <small class="text-muted">{{ examen.materia.clave }} - {{ examen.materia.nombre }}</small>
-    </div>
-    <div>
-        <a href="{% url 'generar_pdf_examen' examen.id %}" target="_blank" class="btn btn-danger">Descargar PDF Examen</a>
-        <a href="{% url 'generar_pdf_clave' examen.id %}" target="_blank" class="btn btn-dark">Descargar Clave de Respuestas</a>
+        <h1 class="page-title">{{ examen.titulo }}</h1>
+        <p class="page-subtitle">{{ examen.materia.clave }} · {{ examen.materia.nombre }}</p>
     </div>
 </div>
 
-<div class="card shadow-sm p-4">
-    <p class="fst-italic text-muted">{{ examen.instrucciones }}</p>
-    <hr>
-    {% for r in reactivos %}
-    <div class="mb-4">
-        <p class="fw-bold mb-2">{{ r.numero }}. {{ r.enunciado }} <span class="badge bg-light text-dark border">{{ r.puntaje }} pts</span></p>
-        <div class="ms-3">
-            {% for op in r.opciones %}
-            <div class="{% if op.es_correcta %}text-success fw-bold{% endif %}">
-                <strong>{{ op.etiqueta }})</strong> {{ op.texto }} {% if op.es_correcta %}(Correcta){% endif %}
+<div class="preview-grid">
+    <div class="paper-frame">
+        <div class="paper-toolbar">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <span class="paper-toolbar-label">Arrastra las preguntas para reordenar</span>
+                <span class="save-status" id="saveStatus">✓ Orden guardado</span>
             </div>
-            {% endfor %}
+            <div class="paper-toolbar-controls">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="mezclarPreguntasPreview()">Mezclar orden</button>
+
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer;">
+                    <input type="checkbox" id="toggleRespuestas" style="accent-color: var(--lavender);" onchange="toggleRespuestasPreview()">
+                    <span>Mostrar respuestas</span>
+                </label>
+
+                <div class="zoom-control">
+                    <button type="button" class="zoom-btn" onclick="cambiarZoom(-10)" aria-label="Reducir zoom">−</button>
+                    <span id="zoomLabel">100 %</span>
+                    <button type="button" class="zoom-btn" onclick="cambiarZoom(10)" aria-label="Aumentar zoom">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper-viewport">
+            <article class="paper-sheet" id="paperSheet" style="font-size: 14px;">
+                <div class="paper-uni">Benemérita Universidad Autónoma de Puebla · Facultad de Ciencias de la Computación</div>
+                <div class="paper-uni" style="color: #6b7280; margin-bottom: 8px;">{{ examen.materia.clave }} · {{ examen.materia.nombre }}</div>
+                <h2 class="paper-title">{{ examen.titulo }}</h2>
+
+                <div class="paper-student-grid">
+                    <div><strong>Nombre:</strong> ___________________________________</div>
+                    <div><strong>Matrícula:</strong> ____________________</div>
+                    <div><strong>Fecha:</strong> {{ examen.fecha_aplicacion|date:"d/m/Y"|default:"____ / ____ / 2026" }}</div>
+                    <div><strong>Total:</strong> {{ total_puntaje|floatformat:"-2" }} puntos</div>
+                </div>
+
+                {% if examen.instrucciones %}
+                <div class="paper-instructions">
+                    <strong>Instrucciones:</strong> {{ examen.instrucciones }}
+                </div>
+                {% endif %}
+
+                <div id="paperQuestionsList">
+                    {% for r in reactivos %}
+                    <div class="paper-question" draggable="true" data-ep-id="{{ r.ep_id }}">
+                        <span class="paper-drag-handle" title="Arrastra para reordenar" aria-hidden="true">⠿</span>
+                        <div class="paper-question-body">
+                            <div class="paper-q-head">
+                                <span class="q-num">{{ r.numero }}</span>. {{ r.enunciado }}
+                                <span class="paper-q-pts">({{ r.puntaje|floatformat:"-2" }} pts)</span>
+                            </div>
+                            <div class="paper-options">
+                                {% for op in r.opciones %}
+                                <div class="paper-opt {% if op.es_correcta %}is-correct{% endif %}">
+                                    <strong>{{ op.etiqueta }})</strong> {{ op.texto }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="paper-footer">
+                    <span>{{ user.get_full_name|default:user.username }}</span>
+                    <span>{{ reactivos|length }} reactivo{{ reactivos|length|pluralize:"s" }}</span>
+                </div>
+            </article>
         </div>
     </div>
-    {% endfor %}
+
+    <aside class="config-stack summary-card">
+        <div class="card">
+            <h2 class="card-title">Exportar</h2>
+            <div style="margin-top: 12px; font-size: 15px; font-weight: 600;">
+                {{ reactivos|length }} reactivo{{ reactivos|length|pluralize:"s" }} · {{ total_puntaje|floatformat:"-2" }} puntos
+            </div>
+            <div class="cell-muted" style="margin-top: 4px; margin-bottom: 18px;">
+                Aplicación: {{ examen.fecha_aplicacion|date:"d M Y"|default:"Sin fecha definida" }}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <a href="{% url 'generar_pdf_examen' examen.id %}" target="_blank" class="btn btn-primary btn-lg btn-block">
+                    ↓ Descargar examen PDF
+                </a>
+                <a href="{% url 'generar_pdf_clave' examen.id %}" target="_blank" class="btn btn-secondary btn-lg btn-block">
+                    ↓ Descargar clave PDF
+                </a>
+            </div>
+        </div>
+
+        <div class="card card-compact">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <a href="{% url 'crear_examen' %}" class="btn btn-secondary btn-block">+ Nuevo examen</a>
+                <form method="post" action="{% url 'eliminar_examen' examen.id %}" onsubmit="return confirm('¿Eliminar este examen permanentemente?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger-soft btn-block">Eliminar examen</button>
+                </form>
+            </div>
+        </div>
+    </aside>
 </div>
+
+<script>
+const reordenarUrl = "{% url 'reordenar_examen' examen.id %}";
+const csrfToken = "{{ csrf_token }}";
+let zoomPct = 100;
+let draggedQuestion = null;
+let statusTimer = null;
+
+function cambiarZoom(delta) {
+    zoomPct = Math.min(130, Math.max(80, zoomPct + delta));
+    document.getElementById('zoomLabel').textContent = zoomPct + ' %';
+    document.getElementById('paperSheet').style.fontSize = (14 * zoomPct / 100) + 'px';
+}
+
+function toggleRespuestasPreview() {
+    const checked = document.getElementById('toggleRespuestas').checked;
+    document.getElementById('paperSheet').classList.toggle('show-answers', checked);
+}
+
+function renumerarYGuardar() {
+    const items = Array.from(document.querySelectorAll('#paperQuestionsList .paper-question'));
+    const orden = items.map((el, idx) => {
+        const numSpan = el.querySelector('.q-num');
+        if (numSpan) numSpan.textContent = String(idx + 1);
+        return parseInt(el.dataset.epId, 10);
+    });
+
+    fetch(reordenarUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken,
+        },
+        body: JSON.stringify({ orden }),
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.ok) {
+            const badge = document.getElementById('saveStatus');
+            badge.classList.add('is-visible');
+            clearTimeout(statusTimer);
+            statusTimer = setTimeout(() => badge.classList.remove('is-visible'), 2200);
+        }
+    });
+}
+
+function mezclarPreguntasPreview() {
+    const container = document.getElementById('paperQuestionsList');
+    const items = Array.from(container.children);
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+    }
+    items.forEach(el => container.appendChild(el));
+    renumerarYGuardar();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('paperQuestionsList');
+    const items = container.querySelectorAll('.paper-question');
+
+    items.forEach(item => {
+        item.addEventListener('dragstart', (e) => {
+            draggedQuestion = item;
+            item.classList.add('is-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.dataset.epId);
+        });
+
+        item.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedQuestion && draggedQuestion !== item) {
+                item.classList.add('drag-over');
+            }
+        });
+
+        item.addEventListener('dragleave', () => {
+            item.classList.remove('drag-over');
+        });
+
+        item.addEventListener('drop', (e) => {
+            e.preventDefault();
+            item.classList.remove('drag-over');
+            if (!draggedQuestion || draggedQuestion === item) return;
+
+            const all = Array.from(container.children);
+            const fromIdx = all.indexOf(draggedQuestion);
+            const toIdx = all.indexOf(item);
+            if (fromIdx < toIdx) {
+                container.insertBefore(draggedQuestion, item.nextSibling);
+            } else {
+                container.insertBefore(draggedQuestion, item);
+            }
+            renumerarYGuardar();
+        });
+
+        item.addEventListener('dragend', () => {
+            draggedQuestion = null;
+            container.querySelectorAll('.paper-question').forEach(el => {
+                el.classList.remove('is-dragging', 'drag-over');
+            });
+        });
+    });
+});
+</script>
 {% endblock %}

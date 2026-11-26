@@ -1,75 +1,123 @@
 {% extends 'examenes/base.html' %}
+{% block title %}Dashboard · PRUEBA{% endblock %}
 {% block content %}
-<div class="card border-primary shadow-sm mb-4">
-    <div class="card-body d-flex justify-content-between align-items-center">
-        <div>
-            <span class="badge bg-primary mb-1">{{ materia.clave }}</span>
-            <h3 class="mb-1">{{ materia.nombre }}</h3>
-            <p class="text-muted mb-0 small">{{ materia.descripcion }}</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{% url 'configurar_materia' %}" class="btn btn-outline-primary">Editar Materia / Temas</a>
-            <a href="{% url 'crear_examen' %}" class="btn btn-success">+ Nuevo Examen</a>
-        </div>
+<div class="page-header">
+    <div>
+        <div class="overline">Tu espacio docente</div>
+        <h1 class="page-title">Hola, {{ user.first_name|default:user.username }}. ¿Qué evaluamos hoy?</h1>
+        <p class="page-subtitle">Todo lo que necesitas para preparar tu próxima evaluación de {{ materia.nombre }}.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'crear_examen' %}" class="btn btn-primary">+ Generar examen</a>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card text-bg-primary shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title">Unidades / Temas</h6>
-                <p class="display-6 fw-bold mb-0">{{ total_temas }}</p>
-            </div>
+<section class="kpi-grid" aria-label="Resumen general">
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Reactivos en el banco</span>
+            <span class="kpi-bar kpi-bar-lavender"></span>
         </div>
+        <div class="kpi-value">{{ total_preguntas }}</div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-bg-info text-white shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title">Reactivos en Banco</h6>
-                <p class="display-6 fw-bold mb-0">{{ total_preguntas }}</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-bg-secondary shadow-sm">
-            <div class="card-body">
-                <h6 class="card-title">Exámenes Generados</h6>
-                <p class="display-6 fw-bold mb-0">{{ total_examenes }}</p>
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="card shadow-sm">
-    <div class="card-header bg-white fw-bold">Exámenes Generados Recientemente</div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Título</th>
-                    <th>Reactivos</th>
-                    <th>Fecha Aplicación</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for ex in ultimos_examenes %}
-                <tr>
-                    <td class="fw-semibold">{{ ex.titulo }}</td>
-                    <td>{{ ex.reactivos.count }} preguntas</td>
-                    <td>{{ ex.fecha_aplicacion|default:"Sin fecha" }}</td>
-                    <td>
-                        <a href="{% url 'detalle_examen' ex.id %}" class="btn btn-sm btn-outline-primary">Vista Previa</a>
-                        <a href="{% url 'generar_pdf_examen' ex.id %}" target="_blank" class="btn btn-sm btn-danger">PDF Examen</a>
-                        <a href="{% url 'generar_pdf_clave' ex.id %}" target="_blank" class="btn btn-sm btn-dark">PDF Clave</a>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="4" class="text-center text-muted py-3">Aún no has generado ningún examen. Haz clic en "+ Nuevo Examen".</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Exámenes creados</span>
+            <span class="kpi-bar kpi-bar-pink"></span>
+        </div>
+        <div class="kpi-value">{{ total_examenes }}</div>
     </div>
-</div>
+</section>
+
+<section class="action-grid" aria-label="Accesos rápidos">
+    <a href="{% url 'crear_examen' %}" class="action-card">
+        <span class="action-card-arrow" aria-hidden="true">↗</span>
+        <div class="action-card-title">Generar un Examen</div>
+        <div class="action-card-desc">Arma una nueva evaluación de forma aleatoria o manual.</div>
+    </a>
+
+    <a href="{% url 'banco_preguntas' %}" class="action-card action-card-alt">
+        <span class="action-card-arrow" aria-hidden="true">↗</span>
+        <div class="action-card-title">Banco de preguntas</div>
+        <div class="action-card-desc">Consulta, agrega o edita los reactivos de {{ materia.clave }}.</div>
+    </a>
+</section>
+
+<section class="dashboard-split">
+    <div class="card">
+        <div class="card-header-row">
+            <h2 class="card-title">Exámenes recientes</h2>
+            <a href="{% url 'mis_examenes' %}" class="card-link">Ver todos →</a>
+        </div>
+
+        {% if ultimos_examenes %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nombre del examen</th>
+                        <th>Reactivos</th>
+                        <th>Fecha</th>
+                        <th style="text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in ultimos_examenes %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'detalle_examen' ex.id %}" class="cell-title">{{ ex.titulo }}</a>
+                            <div class="cell-sub">{{ materia.nombre }}</div>
+                        </td>
+                        <td class="cell-muted">{{ ex.num_reactivos }}</td>
+                        <td class="cell-muted">{{ ex.fecha_aplicacion|date:"d M."|default:"Sin fecha" }}</td>
+                        <td>
+                            <div class="cell-actions">
+                                <a href="{% url 'detalle_examen' ex.id %}" class="btn btn-secondary btn-sm">Revisar</a>
+                                <a href="{% url 'generar_pdf_examen' ex.id %}" target="_blank" class="btn btn-ghost btn-sm" title="Abrir PDF del examen">PDF</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-title">Aún no has generado exámenes</div>
+            <p style="margin: 0 0 16px;">Crea tu primera evaluación en pocos segundos desde tu banco de reactivos.</p>
+            <a href="{% url 'crear_examen' %}" class="btn btn-primary btn-sm">+ Generar examen</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header-row">
+            <h2 class="card-title">Composición del banco</h2>
+            <a href="{% url 'banco_preguntas' %}" class="card-link">Ver banco →</a>
+        </div>
+
+        <div class="unit-list">
+            <div>
+                <div class="unit-row-top">
+                    <span class="unit-name">Opción múltiple</span>
+                    <span class="unit-count">{{ total_om }}</span>
+                </div>
+                <div class="unit-track">
+                    <div class="unit-fill unit-fill-lavender" style="width: {{ porcentaje_om }}%;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="unit-row-top">
+                    <span class="unit-name">Verdadero o Falso</span>
+                    <span class="unit-count">{{ total_vf }}</span>
+                </div>
+                <div class="unit-track">
+                    <div class="unit-fill unit-fill-pink" style="width: {{ porcentaje_vf }}%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

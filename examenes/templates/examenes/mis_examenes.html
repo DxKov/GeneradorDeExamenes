@@ -1,0 +1,109 @@
+{% extends 'examenes/base.html' %}
+{% block title %}Mis exámenes · PRUEBA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="overline">Historial</div>
+        <h1 class="page-title">Mis exámenes</h1>
+        <p class="page-subtitle">Consulta, revisa o descarga en PDF tus evaluaciones generadas.</p>
+        <div style="margin-top: 12px;">
+            <span class="pill pill-pink">{{ total_examenes }} examen{{ total_examenes|pluralize:"es" }}</span>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'crear_examen' %}" class="btn btn-primary">+ Generar examen</a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" class="input search-input" placeholder="Buscar por título del examen...">
+    </div>
+    <div class="filter-controls">
+        <button type="submit" class="btn btn-secondary">Buscar</button>
+        {% if q %}
+        <a href="{% url 'mis_examenes' %}" class="btn btn-ghost">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="table-card">
+    {% if examenes %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Nombre del examen</th>
+                    <th style="width: 110px;">Reactivos</th>
+                    <th style="width: 150px;">Aplicación</th>
+                    <th style="width: 150px;">Creado</th>
+                    <th style="width: 240px; text-align: right;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ex in examenes %}
+                <tr>
+                    <td>
+                        <a href="{% url 'detalle_examen' ex.id %}" class="cell-title">{{ ex.titulo }}</a>
+                        <div class="cell-sub">{{ materia.clave }} · {{ materia.nombre }}</div>
+                    </td>
+                    <td class="cell-muted">{{ ex.num_reactivos }}</td>
+                    <td class="cell-muted">{{ ex.fecha_aplicacion|date:"d M Y"|default:"Sin fecha" }}</td>
+                    <td class="cell-muted">{{ ex.fecha_creacion|date:"d M Y" }}</td>
+                    <td>
+                        <div class="cell-actions">
+                            <a href="{% url 'detalle_examen' ex.id %}" class="btn btn-secondary btn-sm">Revisar</a>
+                            <a href="{% url 'generar_pdf_examen' ex.id %}" target="_blank" class="btn btn-ghost btn-sm" title="PDF del examen">PDF</a>
+                            <a href="{% url 'generar_pdf_clave' ex.id %}" target="_blank" class="btn btn-ghost btn-sm" title="Clave de respuestas">Clave</a>
+                            <form method="post" action="{% url 'eliminar_examen' ex.id %}" onsubmit="return confirm('¿Eliminar el examen «{{ ex.titulo|escapejs }}»?');">
+                                {% csrf_token %}
+                                <button type="submit" class="icon-btn icon-btn-delete" title="Eliminar examen" aria-label="Eliminar examen">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-title">No hay exámenes registrados</div>
+        <p style="margin: 0 0 16px;">Genera tu primer examen desde tu banco de reactivos.</p>
+        <a href="{% url 'crear_examen' %}" class="btn btn-primary btn-sm">+ Generar examen</a>
+    </div>
+    {% endif %}
+</div>
+
+{% if page_obj.paginator.count %}
+<div class="pagination-bar">
+    <div class="pagination-meta">
+        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} exámenes
+    </div>
+    <div class="pagination-controls">
+        {% if page_obj.has_previous %}
+        <a class="page-btn" href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}">← Anterior</a>
+        {% else %}
+        <span class="page-btn is-disabled">← Anterior</span>
+        {% endif %}
+
+        <span class="page-current">{{ page_obj.number }}</span>
+
+        {% if page_obj.has_next %}
+        <a class="page-btn" href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}">Siguiente →</a>
+        {% else %}
+        <span class="page-btn is-disabled">Siguiente →</span>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
