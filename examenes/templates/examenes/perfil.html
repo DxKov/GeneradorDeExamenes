@@ -1,0 +1,33 @@
+{% extends 'examenes/base.html' %}
+{% block title %}Mi perfil · PRUEBA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="overline">Cuenta docente</div>
+        <h1 class="page-title">Mi perfil</h1>
+        <p class="page-subtitle">Define el nombre con el que apareces en el dashboard y en tus exámenes, independiente de tu usuario de acceso.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 560px;">
+    <form method="post" style="display: flex; flex-direction: column; gap: 16px;">
+        {% csrf_token %}
+
+        <div class="field">
+            <label class="field-label" for="id_usuario_readonly">Usuario de acceso</label>
+            <input type="text" id="id_usuario_readonly" value="{{ user.username }}" class="input input-readonly" readonly>
+            <span class="field-hint">Este es tu usuario para iniciar sesión.</span>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="id_nombre_mostrar">Nombre a mostrar</label>
+            <input type="text" id="id_nombre_mostrar" name="nombre_mostrar" value="{{ nombre_actual }}" class="input" placeholder="Ej. Alberto" required autofocus>
+            <span class="field-hint">Aparecerá en el saludo del dashboard, en la barra superior y al pie de la vista previa.</span>
+        </div>
+
+        <div style="padding-top: 4px;">
+            <button type="submit" class="btn btn-primary">Guardar nombre</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -175,3 +175,28 @@ class GeneradorExamenesTests(TestCase):
         self.materia.refresh_from_db()
         self.assertEqual(self.materia.clave, 'CC-300')
         self.assertEqual(self.materia.nombre, 'Algoritmos Avanzados')
+
+    def test_registro_y_nombre_visible_distinto_al_usuario(self):
+        resp_get = self.client.get(reverse('registro'))
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertContains(resp_get, 'Crear cuenta')
+
+        resp_post = self.client.post(reverse('registro'), {
+            'nombre_mostrar': 'Prof. Alberto',
+            'username': 'alberto_login',
+            'password1': 'ClaveSegura2026!',
+            'password2': 'ClaveSegura2026!',
+        })
+        self.assertRedirects(resp_post, reverse('dashboard'))
+
+        resp_dash = self.client.get(reverse('dashboard'))
+        self.assertContains(resp_dash, 'Hola, Prof. Alberto.')
+        self.assertNotContains(resp_dash, 'Hola, alberto_login.')
+
+        resp_perfil = self.client.post(reverse('mi_perfil'), {
+            'nombre_mostrar': 'Alberto Román',
+        })
+        self.assertRedirects(resp_perfil, reverse('mi_perfil'))
+        usuario = User.objects.get(username='alberto_login')
+        self.assertEqual(usuario.first_name, 'Alberto Román')
+        self.assertEqual(usuario.username, 'alberto_login')

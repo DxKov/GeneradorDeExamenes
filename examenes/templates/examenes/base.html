@@ -8,150 +8,99 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'examenes/css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'examenes/css/app.css' %}?v=6">
 </head>
 <body>
     {% if user.is_authenticated %}
     {% with url_name=request.resolver_match.url_name %}
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
-
     <div class="app-shell">
-        <aside class="sidebar" id="appSidebar">
-            <div class="sidebar-brand-wrap">
-                <a href="{% url 'dashboard' %}" class="sidebar-brand">PRUEBA</a>
-                <div class="sidebar-brand-sub">Espacio docente</div>
-            </div>
-
-            {% if materia_sidebar %}
-            <a href="{% url 'configurar_materia' %}"
-               class="sidebar-subject {% if url_name == 'configurar_materia' %}active{% endif %}"
-               title="Configurar materia">
-                <div class="sidebar-subject-top">
-                    <span class="sidebar-subject-label">Materia</span>
-                    <span class="sidebar-subject-edit" aria-hidden="true">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 20h9"></path>
-                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                        </svg>
-                    </span>
+        <header class="top-navbar">
+            <div class="top-navbar-inner">
+                <div class="navbar-left">
+                    <a href="{% url 'dashboard' %}" class="navbar-brand">PRUEBA</a>
+                    <span class="navbar-divider" aria-hidden="true"></span>
+                    <nav class="top-nav" aria-label="Navegación principal">
+                        <a href="{% url 'dashboard' %}" class="top-nav-link {% if url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                        <a href="{% url 'banco_preguntas' %}" class="top-nav-link {% if url_name == 'banco_preguntas' or url_name == 'crear_pregunta' or url_name == 'editar_pregunta' %}active{% endif %}">Banco de preguntas</a>
+                        <a href="{% url 'crear_examen' %}" class="top-nav-link {% if url_name == 'crear_examen' %}active{% endif %}">Generar examen</a>
+                        <a href="{% url 'mis_examenes' %}" class="top-nav-link {% if url_name == 'mis_examenes' or url_name == 'detalle_examen' %}active{% endif %}">Mis exámenes</a>
+                        <a href="{% url 'configurar_materia' %}" class="top-nav-link {% if url_name == 'configurar_materia' %}active{% endif %}">Materia</a>
+                    </nav>
                 </div>
-                <div class="sidebar-subject-name">{{ materia_sidebar.nombre }}</div>
-                <div class="sidebar-subject-code">{{ materia_sidebar.clave }}</div>
-            </a>
-            {% endif %}
 
-            <div class="nav-section-label">Principal</div>
-            <nav class="sidebar-nav" aria-label="Navegación principal">
-                <a href="{% url 'dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-                    </svg>
-                    <span>Dashboard</span>
-                </a>
-
-                <a href="{% url 'banco_preguntas' %}" class="nav-link {% if url_name == 'banco_preguntas' or url_name == 'crear_pregunta' or url_name == 'editar_pregunta' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        <line x1="8" y1="7" x2="16" y2="7"></line>
-                        <line x1="8" y1="11" x2="14" y2="11"></line>
-                    </svg>
-                    <span>Banco de preguntas</span>
-                </a>
-
-                <a href="{% url 'crear_examen' %}" class="nav-link {% if url_name == 'crear_examen' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    <span>Generar examen</span>
-                </a>
-
-                <a href="{% url 'mis_examenes' %}" class="nav-link {% if url_name == 'mis_examenes' or url_name == 'detalle_examen' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="8" y1="13" x2="16" y2="13"></line>
-                        <line x1="8" y1="17" x2="13" y2="17"></line>
-                    </svg>
-                    <span>Mis exámenes</span>
-                </a>
-            </nav>
-
-            <div class="sidebar-spacer"></div>
-
-            <div class="sidebar-footer">
-                <div class="teacher-info">
-                    <div class="teacher-name">{{ user.get_full_name|default:user.username }}</div>
-                    <div class="teacher-role">Cuenta de profesor</div>
-                </div>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="logout-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
-                        <span>Cerrar sesión</span>
-                    </button>
-                </form>
-            </div>
-        </aside>
-
-        <div class="app-main">
-            <header class="topbar">
-                <div class="topbar-left">
-                    <button type="button" class="mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Abrir menú">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <div class="navbar-right">
+                    {% if materia_sidebar %}
+                    <a href="{% url 'configurar_materia' %}" class="navbar-subject-tag" title="Configurar materia">
+                        {{ materia_sidebar.clave }}
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'mi_perfil' %}" class="navbar-user navbar-user-link {% if url_name == 'mi_perfil' %}active{% endif %}" title="Cambiar nombre visible">
+                        {{ user.get_full_name|default:user.username }}
+                    </a>
+                    <form method="post" action="{% url 'logout' %}" class="navbar-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="navbar-logout-btn">Cerrar sesión</button>
+                    </form>
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleTopMenu()" aria-label="Abrir menú" aria-expanded="false">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
                             <line x1="3" y1="6" x2="21" y2="6"></line>
                             <line x1="3" y1="12" x2="21" y2="12"></line>
                             <line x1="3" y1="18" x2="21" y2="18"></line>
                         </svg>
                     </button>
-                    <div class="breadcrumb">
-                        <span>Mi espacio</span>
-                        <span class="breadcrumb-sep">/</span>
-                        <span class="breadcrumb-current">
-                            {% if materia_sidebar %}{{ materia_sidebar.nombre }}{% else %}Generador de Exámenes{% endif %}
-                        </span>
-                    </div>
                 </div>
-                <div class="topbar-right">Ciclo escolar 2026–2027</div>
-            </header>
+            </div>
 
-            <main class="main-content">
-                {% if messages %}
-                <div class="flash-stack">
-                    {% for message in messages %}
-                    <div class="flash {% if 'error' in message.tags %}flash-error{% elif 'success' in message.tags %}flash-success{% else %}flash-info{% endif %}">
-                        <span>{{ message }}</span>
-                        <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Cerrar">&times;</button>
-                    </div>
-                    {% endfor %}
+            <div class="mobile-nav-panel" id="mobileNavPanel">
+                <nav class="mobile-nav-links" aria-label="Navegación móvil">
+                    <a href="{% url 'dashboard' %}" class="mobile-nav-link {% if url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                    <a href="{% url 'banco_preguntas' %}" class="mobile-nav-link {% if url_name == 'banco_preguntas' or url_name == 'crear_pregunta' or url_name == 'editar_pregunta' %}active{% endif %}">Banco de preguntas</a>
+                    <a href="{% url 'crear_examen' %}" class="mobile-nav-link {% if url_name == 'crear_examen' %}active{% endif %}">Generar examen</a>
+                    <a href="{% url 'mis_examenes' %}" class="mobile-nav-link {% if url_name == 'mis_examenes' or url_name == 'detalle_examen' %}active{% endif %}">Mis exámenes</a>
+                    <a href="{% url 'configurar_materia' %}" class="mobile-nav-link {% if url_name == 'configurar_materia' %}active{% endif %}">Materia{% if materia_sidebar %} ({{ materia_sidebar.clave }}){% endif %}</a>
+                </nav>
+                <div class="mobile-nav-footer">
+                    <a href="{% url 'mi_perfil' %}" class="navbar-user navbar-user-link {% if url_name == 'mi_perfil' %}active{% endif %}" title="Cambiar nombre visible">
+                        {{ user.get_full_name|default:user.username }}
+                    </a>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="navbar-logout-btn">Cerrar sesión</button>
+                    </form>
                 </div>
-                {% endif %}
+            </div>
+        </header>
 
-                {% block content %}{% endblock %}
-            </main>
+        <main class="main-content">
+            {% if messages %}
+            <div class="flash-stack">
+                {% for message in messages %}
+                <div class="flash {% if 'error' in message.tags %}flash-error{% elif 'success' in message.tags %}flash-success{% else %}flash-info{% endif %}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Cerrar">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
 
-            <footer class="app-footer">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+            <div class="app-footer-inner">
                 <span>PRUEBA · Generador de Exámenes</span>
-                <span>{% if materia_sidebar %}{{ materia_sidebar.clave }} · {% endif %}FCC · BUAP</span>
-            </footer>
-        </div>
+                <span>{% if materia_sidebar %}{{ materia_sidebar.clave }} · {{ materia_sidebar.nombre }} · {% endif %}FCC · BUAP</span>
+            </div>
+        </footer>
     </div>
 
     <script>
-    function toggleSidebar(open) {
-        const sidebar = document.getElementById('appSidebar');
-        const backdrop = document.getElementById('sidebarBackdrop');
-        if (!sidebar || !backdrop) return;
-        sidebar.classList.toggle('is-open', open);
-        backdrop.classList.toggle('is-open', open);
+    function toggleTopMenu() {
+        const panel = document.getElementById('mobileNavPanel');
+        const btn = document.getElementById('mobileMenuBtn');
+        if (!panel || !btn) return;
+        const open = panel.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', String(open));
     }
     </script>
     {% endwith %}

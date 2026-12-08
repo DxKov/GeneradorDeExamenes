@@ -5,12 +5,13 @@
     <style>
         @page { size: letter; margin: 1.5cm; }
         body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #111; }
-        .header { text-align: center; border-bottom: 2px solid #003b5c; padding-bottom: 8px; margin-bottom: 12px; }
+        .header { text-align: center; padding-bottom: 6px; margin-bottom: 14px; }
         .header h2 { margin: 0; font-size: 13pt; color: #003b5c; }
         .header h3 { margin: 3px 0; font-size: 11pt; }
-        .datos-alumno { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9.5pt; }
-        .datos-alumno td { border: 1px solid #555; padding: 6px; }
-        .instrucciones { background-color: #f2f4f7; border-left: 3px solid #003b5c; padding: 6px 10px; margin-bottom: 14px; font-size: 9.5pt; }
+        .profesor { margin-top: 4px; font-size: 10pt; color: #333; }
+        .datos-alumno { width: 100%; margin-bottom: 14px; font-size: 10pt; }
+        .datos-alumno td { border: none; padding: 5px 4px 5px 0; }
+        .instrucciones { font-size: 11.5pt; font-weight: bold; color: #111; margin: 10px 0 18px 0; padding: 0; }
         .reactivo { margin-bottom: 12px; page-break-inside: avoid; }
         .enunciado { font-weight: bold; margin-bottom: 4px; }
         .opcion { margin-left: 18px; margin-bottom: 2px; }
@@ -21,22 +22,25 @@
         <h2>BENEMÉRITA UNIVERSIDAD AUTÓNOMA DE PUEBLA</h2>
         <h3>Facultad de Ciencias de la Computación</h3>
         <div><strong>{{ examen.materia.clave }} - {{ examen.materia.nombre }}</strong> | {{ examen.titulo }}</div>
+        {% if profesor %}
+        <div class="profesor"><strong>Profesor:</strong> {{ profesor }}</div>
+        {% endif %}
     </div>
 
     <table class="datos-alumno">
         <tr>
-            <td width="65%"><strong>Nombre del Alumno:</strong></td>
-            <td width="35%"><strong>Matrícula:</strong></td>
+            <td width="64%"><strong>Nombre del Alumno:</strong> ___________________________________</td>
+            <td width="36%"><strong>Matrícula:</strong> __________________</td>
         </tr>
         <tr>
             <td><strong>Fecha:</strong> {{ examen.fecha_aplicacion|default:"____ / ____ / 2026" }}</td>
-            <td><strong>Calificación:</strong></td>
+            <td><strong>Calificación:</strong> ________________</td>
         </tr>
     </table>
 
     {% if examen.instrucciones %}
     <div class="instrucciones">
-        <strong>Instrucciones:</strong> {{ examen.instrucciones }}
+        Instrucciones: {{ examen.instrucciones }}
     </div>
     {% endif %}
 

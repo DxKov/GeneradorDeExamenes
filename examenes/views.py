@@ -3,7 +3,11 @@ import random
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
@@ -26,6 +30,74 @@ def _parse_puntaje(raw_value):
         return val if val > 0 else Decimal('1.00')
     except (InvalidOperation, ValueError):
         return Decimal('1.00')
+
+
+def registro_docente(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    errores = []
+    valores = {'nombre_mostrar': '', 'username': ''}
+
+    if request.method == 'POST':
+        nombre_mostrar = request.POST.get('nombre_mostrar', '').strip()
+        username = request.POST.get('username', '').strip()
+        password1 = request.POST.get('password1', '')
+        password2 = request.POST.get('password2', '')
+        valores = {'nombre_mostrar': nombre_mostrar, 'username': username}
+
+        if not nombre_mostrar:
+            errores.append('Ingresa el nombre con el que quieres aparecer en la plataforma.')
+        if not username:
+            errores.append('Ingresa un nombre de usuario para iniciar sesión.')
+        elif ' ' in username:
+            errores.append('El usuario no debe contener espacios.')
+        elif User.objects.filter(username__iexact=username).exists():
+            errores.append('Ese usuario ya está registrado. Elige otro.')
+
+        if not password1:
+            errores.append('Ingresa una contraseña.')
+        elif password1 != password2:
+            errores.append('Las contraseñas no coinciden.')
+        else:
+            usuario_temp = User(username=username, first_name=nombre_mostrar)
+            try:
+                validate_password(password1, user=usuario_temp)
+            except ValidationError as exc:
+                errores.extend(exc.messages)
+
+        if not errores:
+            user = User.objects.create_user(
+                username=username,
+                password=password1,
+                first_name=nombre_mostrar,
+            )
+            login(request, user)
+            messages.success(request, f'Cuenta creada correctamente. Bienvenido, {nombre_mostrar}.')
+            return redirect('dashboard')
+
+    return render(request, 'examenes/registro.html', {
+        'errores': errores,
+        'valores': valores,
+    })
+
+
+@login_required
+def mi_perfil(request):
+    if request.method == 'POST':
+        nombre_mostrar = request.POST.get('nombre_mostrar', '').strip()
+        if not nombre_mostrar:
+            messages.error(request, 'El nombre a mostrar no puede quedar vacío.')
+        else:
+            request.user.first_name = nombre_mostrar
+            request.user.last_name = ''
+            request.user.save(update_fields=['first_name', 'last_name'])
+            messages.success(request, 'Nombre actualizado correctamente.')
+        return redirect('mi_perfil')
+
+    return render(request, 'examenes/perfil.html', {
+        'nombre_actual': request.user.get_full_name() or request.user.first_name or '',
+    })
 
 
 @login_required
@@ -517,9 +589,10 @@ def _render_pdf(template_src, context_dict, filename):
 def generar_pdf_examen(request, examen_id):
     examen = get_object_or_404(Examen, id=examen_id)
     reactivos = _construir_reactivos_ordenados(examen)
+    profesor = request.user.get_full_name() or request.user.username
     return _render_pdf(
         'examenes/pdf_examen.html',
-        {'examen': examen, 'reactivos': reactivos},
+        {'examen': examen, 'reactivos': reactivos, 'profesor': profesor},
         f'Examen_{examen.id}_{examen.materia.clave}.pdf',
     )
 
